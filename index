@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Мониторинг топливного рынка РФ — 2026</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f3f5f8;
+      --bg-card: #ffffff;
+      --text-main: #181c23;
+      --text-secondary: #374151;
+      --text-muted: #6b7280;
+      --border-light: #e5e9f0;
+      --blue-primary: #1a66e5;
+      --red-bar: #e64848;
+      --tab-bg: #eef1f6;
+      --kpi-bg: #f8fafc;
+      --kpi-border: #edf1f7;
+      --shadow-card: 0 10px 30px rgba(16, 24, 40, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px 40px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+      background: var(--bg-card);
+      border-radius: 24px;
+      padding: 28px 28px 24px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-light);
+    }
+
+    .switcher-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--tab-bg);
+      padding: 4px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .badge-update {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--tab-bg);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    h1 {
+      font-size: 24px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot-blue {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      background: var(--blue-primary);
+    }
+
+    .dot-red {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      background: var(--red-bar);
+    }
+
+    .line-dash-icon {
+      width: 18px;
+      height: 0;
+      border-top: 2px dashed #9ca3af;
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 390px;
+    }
+
+    .fallback-msg {
+      display: none;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      background: var(--kpi-bg);
+      border-radius: 14px;
+      font-size: 14px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .kpi-card {
+      background: var(--kpi-bg);
+      border-radius: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--kpi-border);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .kpi-value.danger {
+      color: var(--red-bar);
+    }
+
+    .kpi-value.compact {
+      font-size: 15px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .footnote {
+      margin-top: 16px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px 8px 24px;
+      }
+      .container {
+        padding: 18px 14px 18px;
+        border-radius: 18px;
+      }
+      h1 {
+        font-size: 19px;
+      }
+      .tabs {
+        max-width: 100%;
+      }
+      .tab-btn {
+        font-size: 13px;
+        padding: 9px 8px;
+      }
+      .chart-box {
+        height: 310px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .kpi-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 11px 14px;
+      }
+      .kpi-sub {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="switcher-wrap">
+    <div class="tabs" role="tablist" aria-label="Выбор показателя">
+      <button type="button" class="tab-btn active" id="btn-refinery" role="tab" aria-selected="true" onclick="switchDataset('refinery')">Мощности НПЗ РФ</button>
+      <button type="button" class="tab-btn" id="btn-gasoline" role="tab" aria-selected="false" onclick="switchDataset('gasoline')">Доступность бензина</button>
+    </div>
+    <span class="badge-update">Обновлено: 9 дек 2026</span>
+  </div>
+
+  <h1 id="chart-title">Оценка доступных мощностей НПЗ РФ и отклонение от базы 2026 года</h1>
+
+  <div class="legend-row">
+    <div class="legend-item">
+      <span class="dot-blue"></span>
+      <span id="legend-line-text">Доступные мощности (%)</span>
+    </div>
+    <div class="legend-item">
+      <span class="dot-red"></span>
+      <span>Отклонение от нормы (%)</span>
+    </div>
+    <div class="legend-item">
+      <span class="line-dash-icon"></span>
+      <span>База (100%)</span>
+    </div>
+  </div>
+
+  <div class="chart-box" id="chart-container">
+    <canvas id="fuelChart"></canvas>
+    <div class="fallback-msg" id="chart-fallback">Не удалось загрузить библиотеку графиков. Проверьте подключение к интернету.</div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">Ноябрь 2026 (факт)</div>
+        <div class="kpi-sub" id="kpi-nov-sub">Пик простоя (до 400 тыс. т/с)</div>
+      </div>
+      <div class="kpi-value danger" id="kpi-nov-val">55% (-45%)</div>
+    </div>
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">Декабрь 2026 (оценка)</div>
+        <div class="kpi-sub" id="kpi-dec-sub">Частичный выход из ремонтов</div>
+      </div>
+      <div class="kpi-value" id="kpi-dec-val">58% (-42%)</div>
+    </div>
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">Ключевой фактор</div>
+        <div class="kpi-sub" id="kpi-factor-sub">Затронуты с конца октября</div>
+      </div>
+      <div class="kpi-value compact" id="kpi-factor-val">16 из 34 НПЗ</div>
+    </div>
+  </div>
+
+  <p class="footnote">
+    Источники: отраслевые оценки Reuters, сводки Минэнерго РФ, Росстат и данные Петербургской биржи на начало декабря 2026 г. Значение за декабрь (*) является оперативной оценкой первой декады месяца.
+  </p>
+</div>
+
+<script>
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+  }
+
+  const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек*'];
+
+  const datasets = {
+    refinery: {
+      title: 'Оценка доступных мощностей НПЗ РФ и отклонение от базы 2026 года',
+      lineLabel: 'Доступные мощности (%)',
+      yAxisTitle: 'Доля мощностей (%)',
+      lineData: [95, 93, 90, 86, 81, 71, 69, 75, 80, 78, 55, 58],
+      barData: [-5, -7, -10, -14, -19, -29, -31, -25, -20, -22, -45, -42],
+      showLabelsIndices: [0, 2, 4, 6, 8, 10, 11],
+      kpi: {
+        novVal: '55% (-45%)',
+        novSub: 'Пик простоя (до 400 тыс. т/с)',
+        decVal: '58% (-42%)',
+        decSub: 'Частичный выход из ремонтов',
+        factorVal: '16 из 34 НПЗ',
+        factorSub: 'Затронуты с конца октября'
+      }
+    },
+    gasoline: {
+      title: 'Оценка доступности автобензина на рынке РФ и отклонение от базы 2026 года',
+      lineLabel: 'Доступность бензина (%)',
+      yAxisTitle: 'Значение (%)',
+      lineData: [98, 96, 94, 90, 84, 72, 74, 70, 86, 93, 82, 76],
+      barData: [-2, -4, -6, -10, -16, -28, -26, -30, -14, -7, -18, -24],
+      showLabelsIndices: [0, 2, 4, 6, 8, 10, 11],
+      kpi: {
+        novVal: '82% (-18%)',
+        novSub: 'Выпуск 2,5 млн т (-24% к окт.)',
+        decVal: '76% (-24%)',
+        decSub: 'Лимиты 30–60 л на крупных АЗС',
+        factorVal: '10–12% импорт',
+        factorSub: 'Поставки из РБ, РК, Индии и Египта'
+      }
+    }
+  };
+
+  let currentMode = 'refinery';
+  let fuelChart = null;
+
+  const customOverlaysPlugin = {
+    id: 'customOverlays',
+    afterDatasetsDraw(chart) {
+      const { ctx, chartArea: { left, right }, scales: { y } } = chart;
+      const modeData = datasets[currentMode];
+
+      const y100 = y.getPixelForValue(100);
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(107, 114, 128, 0.35)';
+      ctx.moveTo(left, y100);
+      ctx.lineTo(right, y100);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(107, 114, 128, 0.65)';
+      ctx.font = '500 11px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('100% (база)', right - 4, y100 - 5);
+      ctx.restore();
+
+      const isMobile = window.innerWidth < 540;
+      const metaLine = chart.getDatasetMeta(0);
+      const metaBar = chart.getDatasetMeta(1);
+
+      ctx.save();
+      ctx.font = isMobile ? '600 11px -apple-system, BlinkMacSystemFont, sans-serif' : '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+
+      modeData.showLabelsIndices.forEach(idx => {
+        const linePt = metaLine.data[idx];
+        const barPt = metaBar.data[idx];
+        if (linePt && barPt) {
+          ctx.fillStyle = '#374151';
+          ctx.fillText(modeData.lineData[idx] + '%', linePt.x, linePt.y - 11);
+
+          ctx.fillStyle = '#b91c1c';
+          ctx.fillText(modeData.barData[idx] + '%', barPt.x, barPt.y + 15);
+        }
+      });
+      ctx.restore();
+    }
+  };
+
+  function initChart() {
+    const canvas = document.getElementById('fuelChart');
+    if (typeof Chart === 'undefined' || !canvas) {
+      if (canvas) canvas.style.display = 'none';
+      const fb = document.getElementById('chart-fallback');
+      if (fb) fb.style.display = 'block';
+      return;
+    }
+
+    const ctx = canvas.getContext('2d');
+    fuelChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: months,
+        datasets: [
+          {
+            type: 'line',
+            label: datasets.refinery.lineLabel,
+            data: datasets.refinery.lineData,
+            borderColor: '#1a66e5',
+            backgroundColor: '#1a66e5',
+            borderWidth: 3.5,
+            tension: 0.35,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: '#1a66e5',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            order: 1
+          },
+          {
+            type: 'bar',
+            label: 'Отклонение от нормы (%)',
+            data: datasets.refinery.barData,
+            backgroundColor: '#e64848',
+            hoverBackgroundColor: '#dc2626',
+            borderRadius: { bottomLeft: 6, bottomRight: 6, topLeft: 0, topRight: 0 },
+            barPercentage: 0.62,
+            categoryPercentage: 0.82,
+            order: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        layout: {
+          padding: { top: 22, bottom: 20, left: 2, right: 8 }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(24, 28, 35, 0.94)',
+            titleFont: { size: 13, weight: '600' },
+            bodyFont: { size: 13 },
+            padding: 12,
+            cornerRadius: 10,
+            callbacks: {
+              label: function(context) {
+                const val = context.parsed.y;
+                return context.dataset.label + ': ' + val + '%';
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { display: false },
+            ticks: {
+              color: '#4b5563',
+              font: { size: 12, weight: '500' }
+            }
+          },
+          y: {
+            min: -60,
+            max: 120,
+            border: { display: false },
+            grid: {
+              color: function(ctx) {
+                return ctx.tick.value === 0 ? '#cbd5e1' : '#eef2f6';
+              },
+              lineWidth: function(ctx) {
+                return ctx.tick.value === 0 ? 1.5 : 1;
+              }
+            },
+            ticks: {
+              stepSize: 20,
+              color: '#6b7280',
+              font: { size: 12 },
+              callback: function(value) { return value + '%'; }
+            },
+            title: {
+              display: window.innerWidth >= 540,
+              text: datasets.refinery.yAxisTitle,
+              color: '#374151',
+              font: { size: 13, weight: '600' }
+            }
+          }
+        }
+      },
+      plugins: [customOverlaysPlugin]
+    });
+  }
+
+  function switchDataset(mode) {
+    if (!datasets[mode]) return;
+    currentMode = mode;
+    const d = datasets[mode];
+
+    const btnRef = document.getElementById('btn-refinery');
+    const btnGas = document.getElementById('btn-gasoline');
+    btnRef.classList.toggle('active', mode === 'refinery');
+    btnGas.classList.toggle('active', mode === 'gasoline');
+    btnRef.setAttribute('aria-selected', mode === 'refinery' ? 'true' : 'false');
+    btnGas.setAttribute('aria-selected', mode === 'gasoline' ? 'true' : 'false');
+
+    document.getElementById('chart-title').textContent = d.title;
+    document.getElementById('legend-line-text').textContent = d.lineLabel;
+
+    document.getElementById('kpi-nov-val').textContent = d.kpi.novVal;
+    document.getElementById('kpi-nov-sub').textContent = d.kpi.novSub;
+    document.getElementById('kpi-dec-val').textContent = d.kpi.decVal;
+    document.getElementById('kpi-dec-sub').textContent = d.kpi.decSub;
+    document.getElementById('kpi-factor-val').textContent = d.kpi.factorVal;
+    document.getElementById('kpi-factor-sub').textContent = d.kpi.factorSub;
+
+    if (fuelChart) {
+      fuelChart.data.datasets[0].label = d.lineLabel;
+      fuelChart.data.datasets[0].data = d.lineData;
+      fuelChart.data.datasets[1].data = d.barData;
+      fuelChart.options.scales.y.title.text = d.yAxisTitle;
+      fuelChart.update();
+    }
+  }
+
+  window.addEventListener('resize', function() {
+    if (fuelChart) {
+      fuelChart.options.scales.y.title.display = window.innerWidth >= 540;
+      fuelChart.update('none');
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', initChart);
+</script>
+
+</body>
+</html>
