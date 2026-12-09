@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>Мониторинг топливного рынка РФ — 2026</title>
-  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
   <style>
     :root {
@@ -303,15 +302,6 @@
 </div>
 
 <script>
-  function initTelegram() {
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-    }
-  }
-  initTelegram();
-  window.addEventListener('load', initTelegram);
-
   const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек*'];
 
   const datasets = {
