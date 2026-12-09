@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>Мониторинг топливного рынка РФ — 2026</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
   <style>
     :root {
       --bg-page: #f3f5f8;
@@ -303,10 +303,14 @@
 </div>
 
 <script>
-  if (window.Telegram && window.Telegram.WebApp) {
-    window.Telegram.WebApp.ready();
-    window.Telegram.WebApp.expand();
+  function initTelegram() {
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
   }
+  initTelegram();
+  window.addEventListener('load', initTelegram);
 
   const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек*'];
 
@@ -393,7 +397,7 @@
     }
   };
 
-  function initChart() {
+  function renderChartInstance() {
     const canvas = document.getElementById('fuelChart');
     if (typeof Chart === 'undefined' || !canvas) {
       if (canvas) canvas.style.display = 'none';
@@ -500,6 +504,18 @@
       },
       plugins: [customOverlaysPlugin]
     });
+  }
+
+  function initChart() {
+    if (typeof Chart !== 'undefined') {
+      renderChartInstance();
+      return;
+    }
+    const fallbackScript = document.createElement('script');
+    fallbackScript.src = 'https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js';
+    fallbackScript.onload = renderChartInstance;
+    fallbackScript.onerror = renderChartInstance;
+    document.head.appendChild(fallbackScript);
   }
 
   function switchDataset(mode) {
