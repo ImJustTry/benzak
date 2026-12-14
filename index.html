@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Мониторинг топливного рынка РФ — 2026</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+  <title>Мониторинг топливного рынка и инфраструктуры РФ — 2026</title>
   <style>
     :root {
       --bg-page: #f3f5f8;
@@ -14,6 +13,7 @@
       --text-muted: #6b7280;
       --border-light: #e5e9f0;
       --blue-primary: #1a66e5;
+      --blue-soft: rgba(26, 102, 229, 0.12);
       --red-bar: #e64848;
       --tab-bg: #eef1f6;
       --kpi-bg: #f8fafc;
@@ -40,7 +40,7 @@
 
     .container {
       width: 100%;
-      max-width: 860px;
+      max-width: 880px;
       background: var(--bg-card);
       border-radius: 24px;
       padding: 28px 28px 24px;
@@ -63,21 +63,26 @@
       padding: 4px;
       border-radius: 14px;
       width: 100%;
-      max-width: 440px;
+      max-width: 620px;
     }
 
     .tab-btn {
       flex: 1;
       border: none;
       background: transparent;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 11px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--text-muted);
       cursor: pointer;
       transition: all 0.2s ease;
       text-align: center;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: var(--text-main);
     }
 
     .tab-btn.active {
@@ -96,19 +101,19 @@
     }
 
     h1 {
-      font-size: 24px;
-      line-height: 1.25;
+      font-size: 23px;
+      line-height: 1.28;
       font-weight: 700;
       letter-spacing: -0.02em;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .legend-row {
       display: flex;
       flex-wrap: wrap;
       gap: 18px;
-      margin-bottom: 20px;
-      font-size: 14px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
       color: var(--text-secondary);
     }
 
@@ -144,14 +149,242 @@
       height: 390px;
     }
 
-    .fallback-msg {
-      display: none;
-      padding: 40px 20px;
-      text-align: center;
-      color: var(--text-muted);
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(24, 28, 35, 0.94);
+      color: #ffffff;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .infra-section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .infra-card {
       background: var(--kpi-bg);
-      border-radius: 14px;
-      font-size: 14px;
+      border: 1px solid var(--kpi-border);
+      border-radius: 18px;
+      padding: 18px 20px;
+    }
+
+    .infra-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .infra-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .infra-hint {
+      font-size: 12px;
+      color: var(--blue-primary);
+      background: var(--blue-soft);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .agg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .agg-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-light);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+
+    .agg-row:hover {
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(16, 24, 40, 0.04);
+    }
+
+    .agg-row.selected {
+      border-color: var(--blue-primary);
+      background: #f5f9ff;
+      box-shadow: 0 4px 14px rgba(26, 102, 229, 0.1);
+    }
+
+    .agg-label-col {
+      width: 225px;
+      flex-shrink: 0;
+    }
+
+    .agg-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .agg-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .agg-bar-track {
+      flex: 1;
+      height: 30px;
+      background: #eef2f7;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .agg-bar-fill {
+      height: 100%;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      min-width: 42px;
+    }
+
+    .agg-bar-outside {
+      margin-left: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .detail-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      background: #f1f5f9;
+    }
+
+    .pill-btn.active {
+      background: var(--blue-primary);
+      color: #ffffff;
+      border-color: var(--blue-primary);
+    }
+
+    .detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .detail-row {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .detail-track {
+      width: 100%;
+      height: 32px;
+      background: #f1f5f9;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+
+    .detail-fill {
+      height: 100%;
+      border-radius: 8px;
+      transition: width 0.4s ease;
+    }
+
+    .detail-overlay-text {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .detail-obj-name {
+      color: #111827;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 10px;
+    }
+
+    .detail-obj-val {
+      color: #111827;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 2px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      font-size: 12.5px;
+    }
+
+    .detail-meta {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px;
     }
 
     .kpi-grid {
@@ -202,7 +435,7 @@
       color: var(--text-muted);
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 680px) {
       body {
         padding: 10px 8px 24px;
       }
@@ -215,13 +448,22 @@
       }
       .tabs {
         max-width: 100%;
+        flex-wrap: wrap;
       }
       .tab-btn {
-        font-size: 13px;
-        padding: 9px 8px;
+        font-size: 12.5px;
+        padding: 8px 8px;
       }
       .chart-box {
         height: 310px;
+      }
+      .agg-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .agg-label-col {
+        width: 100%;
       }
       .kpi-grid {
         grid-template-columns: 1fr;
@@ -246,65 +488,92 @@
     <div class="tabs" role="tablist" aria-label="Выбор показателя">
       <button type="button" class="tab-btn active" id="btn-refinery" role="tab" aria-selected="true" onclick="switchDataset('refinery')">Мощности НПЗ РФ</button>
       <button type="button" class="tab-btn" id="btn-gasoline" role="tab" aria-selected="false" onclick="switchDataset('gasoline')">Доступность бензина</button>
+      <button type="button" class="tab-btn" id="btn-infra" role="tab" aria-selected="false" onclick="switchDataset('infra')">Удары по инфраструктуре</button>
     </div>
-    <span class="badge-update">Обновлено: 9 дек 2026</span>
+    <span class="badge-update" id="badge-date">Обновлено: 14 дек 2026</span>
   </div>
 
   <h1 id="chart-title">Оценка доступных мощностей НПЗ РФ и отклонение от базы 2026 года</h1>
 
-  <div class="legend-row">
-    <div class="legend-item">
-      <span class="dot-blue"></span>
-      <span id="legend-line-text">Доступные мощности (%)</span>
+  <!-- Блок для графиков топливного рынка (вкладки 1 и 2) -->
+  <div id="fuel-view">
+    <div class="legend-row">
+      <div class="legend-item">
+        <span class="dot-blue"></span>
+        <span id="legend-line-text">Доступные мощности (%)</span>
+      </div>
+      <div class="legend-item">
+        <span class="dot-red"></span>
+        <span>Отклонение от нормы (%)</span>
+      </div>
+      <div class="legend-item">
+        <span class="line-dash-icon"></span>
+        <span>База (100%)</span>
+      </div>
     </div>
-    <div class="legend-item">
-      <span class="dot-red"></span>
-      <span>Отклонение от нормы (%)</span>
-    </div>
-    <div class="legend-item">
-      <span class="line-dash-icon"></span>
-      <span>База (100%)</span>
+
+    <div class="chart-box" id="chart-container">
+      <canvas id="fuelChart"></canvas>
+      <div class="chart-tooltip" id="chart-tooltip"></div>
     </div>
   </div>
 
-  <div class="chart-box" id="chart-container">
-    <canvas id="fuelChart"></canvas>
-    <div class="fallback-msg" id="chart-fallback">Не удалось загрузить библиотеку графиков. Проверьте подключение к интернету.</div>
+  <!-- Блок для ударов по инфраструктуре (вкладка 3: общий + частный график) -->
+  <div id="infra-view" class="infra-section hidden">
+    <!-- График 1: Сводный агрегированный -->
+    <div class="infra-card">
+      <div class="infra-header">
+        <div>
+          <div class="infra-title">1. Сводная статистика атак по категориям объектов (2026 г.)</div>
+        </div>
+        <span class="infra-hint">Нажмите на категорию для расшифровки ↓</span>
+      </div>
+      <div class="agg-list" id="agg-chart-list"></div>
+    </div>
+
+    <!-- График 2: Частный по выбранной категории -->
+    <div class="infra-card">
+      <div class="infra-header">
+        <div class="infra-title" id="detail-chart-title">2. Детализация по объектам: Промпредприятия (без НПЗ)</div>
+      </div>
+      <div class="detail-controls" id="detail-pills"></div>
+      <div class="detail-list" id="detail-chart-list"></div>
+    </div>
   </div>
 
   <div class="kpi-grid">
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">Ноябрь 2026 (факт)</div>
-        <div class="kpi-sub" id="kpi-nov-sub">Пик простоя (до 400 тыс. т/с)</div>
+        <div class="kpi-label" id="kpi-1-label">Ноябрь 2026 (факт)</div>
+        <div class="kpi-sub" id="kpi-1-sub">Пик простоя (до 400 тыс. т/с)</div>
       </div>
-      <div class="kpi-value danger" id="kpi-nov-val">55% (-45%)</div>
+      <div class="kpi-value danger" id="kpi-1-val">55% (-45%)</div>
     </div>
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">Декабрь 2026 (оценка)</div>
-        <div class="kpi-sub" id="kpi-dec-sub">Частичный выход из ремонтов</div>
+        <div class="kpi-label" id="kpi-2-label">Декабрь 2026 (оценка)</div>
+        <div class="kpi-sub" id="kpi-2-sub">Частичный выход из ремонтов</div>
       </div>
-      <div class="kpi-value" id="kpi-dec-val">58% (-42%)</div>
+      <div class="kpi-value" id="kpi-2-val">58% (-42%)</div>
     </div>
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">Ключевой фактор</div>
-        <div class="kpi-sub" id="kpi-factor-sub">Затронуты с конца октября</div>
+        <div class="kpi-label" id="kpi-3-label">Ключевой фактор</div>
+        <div class="kpi-sub" id="kpi-3-sub">Затронуты с конца октября</div>
       </div>
-      <div class="kpi-value compact" id="kpi-factor-val">16 из 34 НПЗ</div>
+      <div class="kpi-value compact" id="kpi-3-val">16 из 34 НПЗ</div>
     </div>
   </div>
 
-  <p class="footnote">
-    Источники: отраслевые оценки Reuters, сводки Минэнерго РФ, Росстат и данные Петербургской биржи на начало декабря 2026 г. Значение за декабрь (*) является оперативной оценкой первой декады месяца.
+  <p class="footnote" id="footnote-text">
+    Источники: отраслевые оценки Reuters, сводки Минэнерго РФ, Росстат и данные Петербургской биржи на декабрь 2026 г. Значение за декабрь (*) является оперативной оценкой первой половины месяца.
   </p>
 </div>
 
 <script>
   const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек*'];
 
-  const datasets = {
+  const fuelDatasets = {
     refinery: {
       title: 'Оценка доступных мощностей НПЗ РФ и отклонение от базы 2026 года',
       lineLabel: 'Доступные мощности (%)',
@@ -312,14 +581,12 @@
       lineData: [95, 93, 90, 86, 81, 71, 69, 75, 80, 78, 55, 58],
       barData: [-5, -7, -10, -14, -19, -29, -31, -25, -20, -22, -45, -42],
       showLabelsIndices: [0, 2, 4, 6, 8, 10, 11],
-      kpi: {
-        novVal: '55% (-45%)',
-        novSub: 'Пик простоя (до 400 тыс. т/с)',
-        decVal: '58% (-42%)',
-        decSub: 'Частичный выход из ремонтов',
-        factorVal: '16 из 34 НПЗ',
-        factorSub: 'Затронуты с конца октября'
-      }
+      kpi: [
+        { label: 'Ноябрь 2026 (факт)', val: '55% (-45%)', sub: 'Пик простоя (до 400 тыс. т/с)', danger: true, compact: false },
+        { label: 'Декабрь 2026 (оценка)', val: '58% (-42%)', sub: 'Частичный выход из ремонтов', danger: false, compact: false },
+        { label: 'Ключевой фактор', val: '16 из 34 НПЗ', sub: 'Затронуты с конца октября', danger: false, compact: true }
+      ],
+      footnote: 'Источники: отраслевые оценки Reuters, сводки Минэнерго РФ, Росстат и данные Петербургской биржи на декабрь 2026 г. Значение за декабрь (*) является оперативной оценкой первой половины месяца.'
     },
     gasoline: {
       title: 'Оценка доступности автобензина на рынке РФ и отклонение от базы 2026 года',
@@ -328,225 +595,465 @@
       lineData: [98, 96, 94, 90, 84, 72, 74, 70, 86, 93, 82, 76],
       barData: [-2, -4, -6, -10, -16, -28, -26, -30, -14, -7, -18, -24],
       showLabelsIndices: [0, 2, 4, 6, 8, 10, 11],
-      kpi: {
-        novVal: '82% (-18%)',
-        novSub: 'Выпуск 2,5 млн т (-24% к окт.)',
-        decVal: '76% (-24%)',
-        decSub: 'Лимиты 30–60 л на крупных АЗС',
-        factorVal: '10–12% импорт',
-        factorSub: 'Поставки из РБ, РК, Индии и Египта'
-      }
+      kpi: [
+        { label: 'Ноябрь 2026 (факт)', val: '82% (-18%)', sub: 'Выпуск 2,5 млн т (-24% к окт.)', danger: true, compact: false },
+        { label: 'Декабрь 2026 (оценка)', val: '76% (-24%)', sub: 'Лимиты 30–60 л на крупных АЗС', danger: false, compact: false },
+        { label: 'Ключевой фактор', val: '10–12% импорт', sub: 'Поставки из РБ, РК, Индии и Египта', danger: false, compact: true }
+      ],
+      footnote: 'Источники: отраслевые оценки Reuters, сводки Минэнерго РФ, Росстат и данные Петербургской биржи на декабрь 2026 г. Значение за декабрь (*) является оперативной оценкой первой половины месяца.'
     }
   };
+
+  // Верифицированные данные по ударам (январь — 14 декабря 2026 г.)
+  const infraCategories = [
+    {
+      id: 'npz',
+      name: 'НПЗ (нефтепереработка)',
+      sub: 'Затронуты 24–27 из 32–33 крупных заводов',
+      count: 245,
+      color: '#1a66e5',
+      barColor: 'rgba(26, 102, 229, 0.24)',
+      detailTitle: '2. Крупнейшие НПЗ по числу подтвержденных атак в 2026 г.',
+      items: [
+        { name: 'Саратовский НПЗ («Роснефть»)', val: 5, meta: 'Саратовская обл. • Остановки переработки, в т. ч. 8 сен' },
+        { name: 'Рязанская НПК («Роснефть»)', val: 4, meta: 'Рязанская обл. • Пожары и остановки в мае, сен и 4 ноя' },
+        { name: '«Славнефть-ЯНОС»', val: 4, meta: 'Ярославская обл. • Май–июнь, серия ударов 2–3 ноя' },
+        { name: 'Московский НПЗ («Газпром нефть»)', val: 3, meta: 'Москва (Капотня) • Удары 16 и 18 июн, временная остановка' },
+        { name: '«Нижегороднефтеоргсинтез» (НОРСИ)', val: 3, meta: 'Кстово • Остановка в июне, серьезные повреждения 1 ноя' },
+        { name: '«ТАНЕКО» («Татнефть»)', val: 3, meta: 'Нижнекамск • Временная остановка 12 июн, удары в сен' },
+        { name: 'Новошахтинский НПЗ', val: 3, meta: 'Ростовская обл. • Поражение установки ЭЛОУ-АВТ 22 ноя' },
+        { name: 'Волгоградский НПЗ («Лукойл»)', val: 3, meta: 'Волгоград • Локальные возгорания и ремонты установок' }
+      ]
+    },
+    {
+      id: 'ports',
+      name: 'Морские порты и терминалы',
+      sub: 'Рекордная интенсивность в Азово-Черноморском бассейне',
+      count: 40,
+      color: '#0ea5e9',
+      barColor: 'rgba(14, 165, 233, 0.24)',
+      detailTitle: '2. Атакованные морские порты и терминалы в 2026 г.',
+      items: [
+        { name: 'Порт Новороссийск и терминал КТК', val: 11, meta: 'Краснодарский край • Нефтеналивные причалы и резервуары' },
+        { name: 'Порт Туапсе и морской терминал', val: 8, meta: 'Краснодарский край • Пожары на причальном комплексе' },
+        { name: 'Порт Тамань (Волна)', val: 6, meta: 'Краснодарский край • Перевалка СУГ, нефти и аммиака' },
+        { name: 'Порт Темрюк и порт Кавказ', val: 6, meta: 'Азовское море • Топливные и паромные терминалы' },
+        { name: 'Порт Усть-Луга (терминал «Новатэк»)', val: 4, meta: 'Ленинградская обл. • Повреждение газового конденсата' },
+        { name: 'Порты Крыма (Феодосия, Севастополь)', val: 5, meta: 'Крым • Морские нефтетерминалы и причальная зона' }
+      ]
+    },
+    {
+      id: 'power',
+      name: 'Электростанции (ТЭЦ, ГРЭС, ПС)',
+      sub: 'Подтвержденные попадания по генерации и сетям',
+      count: 25,
+      color: '#f59e0b',
+      barColor: 'rgba(245, 158, 11, 0.26)',
+      detailTitle: '2. Ключевые объекты электрогенерации под ударами в 2026 г.',
+      items: [
+        { name: 'Белгородская ТЭЦ и ПС 330–500 кВ', val: 6, meta: 'Белгородская обл. • Систематические веерные отключения' },
+        { name: 'Курская ТЭЦ-1 и магистральные ПС', val: 4, meta: 'Курская обл. • Повреждения распределительных устройств' },
+        { name: 'Брянская ГРЭС и подстанции 500 кВ', val: 4, meta: 'Брянская обл. • Удары по сетевой инфраструктуре' },
+        { name: 'Невинномысская ГРЭС (ЭЛ5-Энерго)', val: 2, meta: 'Ставропольский край • Поражение парогазового блока 26 ноя' },
+        { name: 'Воронежская ТЭЦ-1 / подстанции', val: 3, meta: 'Воронежская обл. • Локальные возгорания при налетах' },
+        { name: 'Орловская и Липецкая энергосистемы', val: 6, meta: 'ЦФО • Магистральные ПС «Елецкая», «Новобрянская» и др.' }
+      ]
+    },
+    {
+      id: 'industry',
+      name: 'Промпредприятия (без НПЗ)',
+      sub: 'Химпром, микроэлектроника, БПЛА и машиностроение',
+      count: 24,
+      color: '#e64848',
+      barColor: 'rgba(230, 72, 72, 0.22)',
+      detailTitle: '2. Верифицированные атаки на заводы (без НПЗ) в 2026 г.',
+      items: [
+        { name: '«Атлант Аэро» (Таганрог)', val: 4, meta: 'Ростовская обл. • 13 янв, 30 мар, 19 апр, 9 дек (сборка БПЛА)' },
+        { name: '«Воронежсинтезкаучук» (СИБУР)', val: 3, meta: 'Воронеж • 25 сен, 26 окт, 13 дек (пожары в цехах)' },
+        { name: 'Редкинский опытный завод', val: 3, meta: 'Тверская обл. • 7 фев, 9 окт, 6 дек (спецхимия)' },
+        { name: 'НАК «Азот» («ЕвроХим»)', val: 3, meta: 'Тульская обл. • 14 июн, 28 окт, 11 дек (аммиак, кислоты)' },
+        { name: 'Болховский завод ПП', val: 2, meta: 'Орловская обл. • 10 и 12 дек (микроэлектроника для ОПК)' },
+        { name: '«Невинномысский Азот»', val: 2, meta: 'Ставропольский край • 26 ноя (12 БПЛА) и 10 дек' },
+        { name: 'Район ТАНТК им. Г. М. Бериева', val: 2, meta: 'Таганрог • 9 дек и ночь на 14 дек (промзона и аэродром)' },
+        { name: 'Завод им. Я. М. Свердлова', val: 1, meta: 'Дзержинск • Ночь на 4 дек (взрывчатые вещества)' },
+        { name: 'Химкомбинат «Акрон»', val: 1, meta: 'Великий Новгород • Ночь на 11 дек (аммиак, селитра)' },
+        { name: 'АО «ОКБ-Планета»', val: 1, meta: 'Великий Новгород • Ночь на 12 дек (компоненты РЭБ)' },
+        { name: 'НПП «Завод Искра»', val: 1, meta: 'Ульяновск • 25 сен (полупроводники, СВЧ-модули)' },
+        { name: 'Завод торгового оборудования', val: 1, meta: 'Таганрог • Ночь на 14 дек (пожар от обломков БПЛА)' }
+      ]
+    }
+  ];
 
   let currentMode = 'refinery';
-  let fuelChart = null;
+  let selectedInfraId = 'industry';
+  let hoverMonthIdx = -1;
+  let chartGeometry = null;
 
-  const customOverlaysPlugin = {
-    id: 'customOverlays',
-    afterDatasetsDraw(chart) {
-      const { ctx, chartArea: { left, right }, scales: { y } } = chart;
-      const modeData = datasets[currentMode];
+  // Вычисление плавных кубических кривых Безье (монотонный сплайн Эрмита, аналог Chart.js tension: 0.35)
+  function drawSmoothCurve(ctx, points, tension = 0.35) {
+    if (points.length === 0) return;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    if (points.length === 1) return;
 
-      const y100 = y.getPixelForValue(100);
-      ctx.save();
-      ctx.beginPath();
-      ctx.setLineDash([5, 5]);
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = 'rgba(107, 114, 128, 0.35)';
-      ctx.moveTo(left, y100);
-      ctx.lineTo(right, y100);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(107, 114, 128, 0.65)';
-      ctx.font = '500 11px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText('100% (база)', right - 4, y100 - 5);
-      ctx.restore();
-
-      const isMobile = window.innerWidth < 540;
-      const metaLine = chart.getDatasetMeta(0);
-      const metaBar = chart.getDatasetMeta(1);
-
-      ctx.save();
-      ctx.font = isMobile ? '600 11px -apple-system, BlinkMacSystemFont, sans-serif' : '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'center';
-
-      modeData.showLabelsIndices.forEach(idx => {
-        const linePt = metaLine.data[idx];
-        const barPt = metaBar.data[idx];
-        if (linePt && barPt) {
-          ctx.fillStyle = '#374151';
-          ctx.fillText(modeData.lineData[idx] + '%', linePt.x, linePt.y - 11);
-
-          ctx.fillStyle = '#b91c1c';
-          ctx.fillText(modeData.barData[idx] + '%', barPt.x, barPt.y + 15);
-        }
-      });
-      ctx.restore();
+    const tangents = [];
+    for (let i = 0; i < points.length; i++) {
+      if (i === 0) {
+        tangents.push({
+          dx: (points[1].x - points[0].x) * tension,
+          dy: (points[1].y - points[0].y) * tension
+        });
+      } else if (i === points.length - 1) {
+        tangents.push({
+          dx: (points[i].x - points[i - 1].x) * tension,
+          dy: (points[i].y - points[i - 1].y) * tension
+        });
+      } else {
+        tangents.push({
+          dx: (points[i + 1].x - points[i - 1].x) * tension * 0.5,
+          dy: (points[i + 1].y - points[i - 1].y) * tension * 0.5
+        });
+      }
     }
-  };
 
-  function renderChartInstance() {
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[i];
+      const p1 = points[i + 1];
+      const cp1x = p0.x + tangents[i].dx;
+      const cp1y = p0.y + tangents[i].dy;
+      const cp2x = p1.x - tangents[i + 1].dx;
+      const cp2y = p1.y - tangents[i + 1].dy;
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p1.x, p1.y);
+    }
+    ctx.stroke();
+  }
+
+  function drawFuelChart() {
     const canvas = document.getElementById('fuelChart');
-    if (typeof Chart === 'undefined' || !canvas) {
-      if (canvas) canvas.style.display = 'none';
-      const fb = document.getElementById('chart-fallback');
-      if (fb) fb.style.display = 'block';
-      return;
-    }
+    if (!canvas || currentMode === 'infra') return;
+
+    const d = fuelDatasets[currentMode] || fuelDatasets.refinery;
+    const parent = canvas.parentElement;
+    const dpr = window.devicePixelRatio || 1;
+    const width = parent.clientWidth || 780;
+    const height = parent.clientHeight || 390;
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
 
     const ctx = canvas.getContext('2d');
-    fuelChart = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: months,
-        datasets: [
-          {
-            type: 'line',
-            label: datasets.refinery.lineLabel,
-            data: datasets.refinery.lineData,
-            borderColor: '#1a66e5',
-            backgroundColor: '#1a66e5',
-            borderWidth: 3.5,
-            tension: 0.35,
-            pointRadius: 5,
-            pointHoverRadius: 7,
-            pointBackgroundColor: '#1a66e5',
-            pointBorderColor: '#ffffff',
-            pointBorderWidth: 2,
-            order: 1
-          },
-          {
-            type: 'bar',
-            label: 'Отклонение от нормы (%)',
-            data: datasets.refinery.barData,
-            backgroundColor: '#e64848',
-            hoverBackgroundColor: '#dc2626',
-            borderRadius: { bottomLeft: 6, bottomRight: 6, topLeft: 0, topRight: 0 },
-            barPercentage: 0.62,
-            categoryPercentage: 0.82,
-            order: 2
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: {
-          mode: 'index',
-          intersect: false
-        },
-        layout: {
-          padding: { top: 22, bottom: 20, left: 2, right: 8 }
-        },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: 'rgba(24, 28, 35, 0.94)',
-            titleFont: { size: 13, weight: '600' },
-            bodyFont: { size: 13 },
-            padding: 12,
-            cornerRadius: 10,
-            callbacks: {
-              label: function(context) {
-                const val = context.parsed.y;
-                return context.dataset.label + ': ' + val + '%';
-              }
-            }
-          }
-        },
-        scales: {
-          x: {
-            grid: { display: false },
-            border: { display: false },
-            ticks: {
-              color: '#4b5563',
-              font: { size: 12, weight: '500' }
-            }
-          },
-          y: {
-            min: -60,
-            max: 120,
-            border: { display: false },
-            grid: {
-              color: function(ctx) {
-                return ctx.tick.value === 0 ? '#cbd5e1' : '#eef2f6';
-              },
-              lineWidth: function(ctx) {
-                return ctx.tick.value === 0 ? 1.5 : 1;
-              }
-            },
-            ticks: {
-              stepSize: 20,
-              color: '#6b7280',
-              font: { size: 12 },
-              callback: function(value) { return value + '%'; }
-            },
-            title: {
-              display: window.innerWidth >= 540,
-              text: datasets.refinery.yAxisTitle,
-              color: '#374151',
-              font: { size: 13, weight: '600' }
-            }
-          }
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, width, height);
+
+    const isMobile = width < 540;
+    const pad = { top: 26, right: 14, bottom: 32, left: isMobile ? 44 : 62 };
+    const plotW = width - pad.left - pad.right;
+    const plotH = height - pad.top - pad.bottom;
+    const yMin = -60, yMax = 120;
+
+    function getY(val) {
+      return pad.top + ((yMax - val) / (yMax - yMin)) * plotH;
+    }
+
+    // Вертикальный заголовок оси Y (как в оригинале на десктопе)
+    if (!isMobile) {
+      ctx.save();
+      ctx.translate(16, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#374151';
+      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.yAxisTitle, 0, 0);
+      ctx.restore();
+    }
+
+    // Горизонтальная сетка по Y
+    ctx.font = '400 12px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'right';
+    for (let v = -60; v <= 120; v += 20) {
+      const y = getY(v);
+      ctx.beginPath();
+      ctx.strokeStyle = v === 0 ? '#cbd5e1' : '#eef2f6';
+      ctx.lineWidth = v === 0 ? 1.5 : 1;
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(width - pad.right, y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6b7280';
+      ctx.fillText(v + '%', pad.left - 8, y + 4);
+    }
+
+    // Пунктирная линия базы 100%
+    const y100 = getY(100);
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(107, 114, 128, 0.35)';
+    ctx.moveTo(pad.left, y100);
+    ctx.lineTo(width - pad.right, y100);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(107, 114, 128, 0.65)';
+    ctx.font = '500 11px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText('100% (база)', width - pad.right - 4, y100 - 5);
+    ctx.restore();
+
+    const stepX = plotW / months.length;
+    const y0 = getY(0);
+
+    // Вертикальная подсветка при наведении
+    if (hoverMonthIdx >= 0 && hoverMonthIdx < months.length) {
+      const hx = pad.left + stepX * (hoverMonthIdx + 0.5);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(hx, pad.top);
+      ctx.lineTo(hx, pad.top + plotH);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Столбцы отклонения от нормы
+    const linePoints = [];
+    d.barData.forEach((val, i) => {
+      const cx = pad.left + stepX * (i + 0.5);
+      const barW = Math.min(36, stepX * 0.54);
+      const yVal = getY(val);
+
+      linePoints.push({ x: cx, y: getY(d.lineData[i]) });
+
+      ctx.fillStyle = i === hoverMonthIdx ? '#dc2626' : '#e64848';
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(cx - barW / 2, y0, barW, yVal - y0, [0, 0, 6, 6]);
+      } else {
+        ctx.rect(cx - barW / 2, y0, barW, yVal - y0);
+      }
+      ctx.fill();
+
+      // Подпись месяца
+      ctx.fillStyle = '#4b5563';
+      ctx.font = '500 12px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(months[i], cx, height - 10);
+
+      // Значения под столбцами
+      if (d.showLabelsIndices.includes(i)) {
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = isMobile ? '600 11px -apple-system, BlinkMacSystemFont, sans-serif' : '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText(val + '%', cx, yVal + 15);
+      }
+    });
+
+    // Плавная синяя линия доступности
+    ctx.save();
+    ctx.strokeStyle = '#1a66e5';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    drawSmoothCurve(ctx, linePoints, 0.38);
+    ctx.restore();
+
+    // Точки и подписи над линией
+    linePoints.forEach((pt, i) => {
+      const isHovered = i === hoverMonthIdx;
+      ctx.beginPath();
+      ctx.fillStyle = '#1a66e5';
+      ctx.arc(pt.x, pt.y, isHovered ? 6.5 : 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (d.showLabelsIndices.includes(i)) {
+        ctx.fillStyle = '#374151';
+        ctx.font = isMobile ? '600 11px -apple-system, BlinkMacSystemFont, sans-serif' : '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.lineData[i] + '%', pt.x, pt.y - 11);
+      }
+    });
+
+    chartGeometry = { pad, plotW, plotH, stepX, width, height };
+  }
+
+  function setupCanvasTooltip() {
+    const canvas = document.getElementById('fuelChart');
+    const tooltip = document.getElementById('chart-tooltip');
+    if (!canvas || !tooltip) return;
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!chartGeometry || currentMode === 'infra') return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const { pad, plotW, stepX } = chartGeometry;
+
+      if (x < pad.left || x > pad.left + plotW) {
+        if (hoverMonthIdx !== -1) {
+          hoverMonthIdx = -1;
+          tooltip.style.opacity = '0';
+          drawFuelChart();
         }
-      },
-      plugins: [customOverlaysPlugin]
+        return;
+      }
+
+      const idx = Math.min(months.length - 1, Math.max(0, Math.floor((x - pad.left) / stepX)));
+      const d = fuelDatasets[currentMode];
+
+      if (hoverMonthIdx !== idx) {
+        hoverMonthIdx = idx;
+        drawFuelChart();
+      }
+
+      tooltip.innerHTML = `
+        <div style="font-weight:700; margin-bottom:3px;">${months[idx]} 2026</div>
+        <div><span style="color:#60a5fa;">●</span> ${d.lineLabel}: <b>${d.lineData[idx]}%</b></div>
+        <div><span style="color:#f87171;">●</span> Отклонение от нормы: <b>${d.barData[idx]}%</b></div>
+      `;
+      tooltip.style.opacity = '1';
+
+      const tipW = tooltip.offsetWidth || 190;
+      let leftPos = x + 14;
+      if (leftPos + tipW > rect.width - 8) {
+        leftPos = x - tipW - 14;
+      }
+      tooltip.style.left = Math.max(8, leftPos) + 'px';
+      tooltip.style.top = '18px';
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      hoverMonthIdx = -1;
+      tooltip.style.opacity = '0';
+      drawFuelChart();
     });
   }
 
-  function initChart() {
-    if (typeof Chart !== 'undefined') {
-      renderChartInstance();
-      return;
-    }
-    const fallbackScript = document.createElement('script');
-    fallbackScript.src = 'https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js';
-    fallbackScript.onload = renderChartInstance;
-    fallbackScript.onerror = renderChartInstance;
-    document.head.appendChild(fallbackScript);
+  function renderInfraCharts() {
+    const aggContainer = document.getElementById('agg-chart-list');
+    const pillsContainer = document.getElementById('detail-pills');
+    const detailContainer = document.getElementById('detail-chart-list');
+    const detailTitle = document.getElementById('detail-chart-title');
+
+    const maxAgg = Math.max(...infraCategories.map(c => c.count));
+
+    aggContainer.innerHTML = infraCategories.map(cat => {
+      const pct = Math.max(8, Math.round((cat.count / maxAgg) * 100));
+      const isSelected = cat.id === selectedInfraId;
+      const insideLabel = pct >= 22;
+      return `
+        <div class="agg-row ${isSelected ? 'selected' : ''}" onclick="selectInfraCategory('${cat.id}')" role="button" tabindex="0">
+          <div class="agg-label-col">
+            <div class="agg-name">${cat.name}</div>
+            <div class="agg-sub">${cat.sub}</div>
+          </div>
+          <div class="agg-bar-track">
+            <div class="agg-bar-fill" style="width: ${pct}%; background: ${cat.color};">
+              ${insideLabel ? cat.count + ' атак' : ''}
+            </div>
+            ${!insideLabel ? `<span class="agg-bar-outside">${cat.count} атак</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    pillsContainer.innerHTML = infraCategories.map(cat => `
+      <button type="button" class="pill-btn ${cat.id === selectedInfraId ? 'active' : ''}" onclick="selectInfraCategory('${cat.id}')">
+        ${cat.name} (${cat.count})
+      </button>
+    `).join('');
+
+    const activeCat = infraCategories.find(c => c.id === selectedInfraId) || infraCategories[3];
+    detailTitle.textContent = activeCat.detailTitle;
+    const maxDetail = Math.max(...activeCat.items.map(item => item.val));
+
+    detailContainer.innerHTML = activeCat.items.map(item => {
+      const pct = Math.max(14, Math.round((item.val / maxDetail) * 100));
+      const suffix = item.val === 1 ? 'атака' : (item.val >= 2 && item.val <= 4 ? 'атаки' : 'атак');
+      return `
+        <div class="detail-row">
+          <div class="detail-track">
+            <div class="detail-fill" style="width: ${pct}%; background: ${activeCat.barColor}; border-right: 3px solid ${activeCat.color};"></div>
+            <div class="detail-overlay-text">
+              <span class="detail-obj-name">${item.name}</span>
+              <span class="detail-obj-val">${item.val} ${suffix}</span>
+            </div>
+          </div>
+          <div class="detail-meta">
+            <span>${item.meta}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function selectInfraCategory(catId) {
+    selectedInfraId = catId;
+    renderInfraCharts();
+  }
+
+  function updateKPIs(kpiList) {
+    kpiList.forEach((item, idx) => {
+      const num = idx + 1;
+      document.getElementById(`kpi-${num}-label`).textContent = item.label;
+      const valEl = document.getElementById(`kpi-${num}-val`);
+      valEl.textContent = item.val;
+      valEl.classList.toggle('danger', !!item.danger);
+      valEl.classList.toggle('compact', !!item.compact);
+      document.getElementById(`kpi-${num}-sub`).textContent = item.sub;
+    });
   }
 
   function switchDataset(mode) {
-    if (!datasets[mode]) return;
     currentMode = mode;
-    const d = datasets[mode];
+    hoverMonthIdx = -1;
 
-    const btnRef = document.getElementById('btn-refinery');
-    const btnGas = document.getElementById('btn-gasoline');
-    btnRef.classList.toggle('active', mode === 'refinery');
-    btnGas.classList.toggle('active', mode === 'gasoline');
-    btnRef.setAttribute('aria-selected', mode === 'refinery' ? 'true' : 'false');
-    btnGas.setAttribute('aria-selected', mode === 'gasoline' ? 'true' : 'false');
+    ['refinery', 'gasoline', 'infra'].forEach(id => {
+      const btn = document.getElementById('btn-' + id);
+      const active = id === mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
 
-    document.getElementById('chart-title').textContent = d.title;
-    document.getElementById('legend-line-text').textContent = d.lineLabel;
+    const fuelView = document.getElementById('fuel-view');
+    const infraView = document.getElementById('infra-view');
 
-    document.getElementById('kpi-nov-val').textContent = d.kpi.novVal;
-    document.getElementById('kpi-nov-sub').textContent = d.kpi.novSub;
-    document.getElementById('kpi-dec-val').textContent = d.kpi.decVal;
-    document.getElementById('kpi-dec-sub').textContent = d.kpi.decSub;
-    document.getElementById('kpi-factor-val').textContent = d.kpi.factorVal;
-    document.getElementById('kpi-factor-sub').textContent = d.kpi.factorSub;
-
-    if (fuelChart) {
-      fuelChart.data.datasets[0].label = d.lineLabel;
-      fuelChart.data.datasets[0].data = d.lineData;
-      fuelChart.data.datasets[1].data = d.barData;
-      fuelChart.options.scales.y.title.text = d.yAxisTitle;
-      fuelChart.update();
+    if (mode === 'infra') {
+      fuelView.classList.add('hidden');
+      infraView.classList.remove('hidden');
+      document.getElementById('chart-title').textContent = 'Агрегированная и детальная статистика ударов по объектам РФ (2026 г.)';
+      renderInfraCharts();
+      updateKPIs([
+        { label: 'Всего по 4 категориям', val: '~334 атаки', sub: 'НПЗ, порты, генерация и заводы', danger: true, compact: false },
+        { label: 'Доля ударов по НПЗ', val: '73% (245)', sub: 'Затронуты 24–27 из 32–33 НПЗ', danger: false, compact: false },
+        { label: 'Заводы (без НПЗ)', val: '24 эпизода', sub: 'Лидеры: Таганрог, Воронеж, Дзержинск', danger: false, compact: true }
+      ]);
+      document.getElementById('footnote-text').textContent = 'Источники: отраслевые сводки Reuters, МЭА, мониторинг iSANS, «Вот Так» и верифицированные сообщения региональных властей РФ за январь — 14 декабря 2026 г. Для НПЗ и портов учтены все зафиксированные налеты на инфраструктуру, для электростанций и заводов — эпизоды с подтверждением попаданий или пожаров.';
+    } else {
+      infraView.classList.add('hidden');
+      fuelView.classList.remove('hidden');
+      const d = fuelDatasets[mode];
+      document.getElementById('chart-title').textContent = d.title;
+      document.getElementById('legend-line-text').textContent = d.lineLabel;
+      updateKPIs(d.kpi);
+      document.getElementById('footnote-text').textContent = d.footnote;
+      drawFuelChart();
     }
   }
 
-  window.addEventListener('resize', function() {
-    if (fuelChart) {
-      fuelChart.options.scales.y.title.display = window.innerWidth >= 540;
-      fuelChart.update('none');
+  window.addEventListener('resize', () => {
+    if (currentMode !== 'infra') {
+      drawFuelChart();
     }
   });
 
-  window.addEventListener('DOMContentLoaded', initChart);
+  window.addEventListener('DOMContentLoaded', () => {
+    drawFuelChart();
+    setupCanvasTooltip();
+    renderInfraCharts();
+  });
 </script>
 
 </body>
